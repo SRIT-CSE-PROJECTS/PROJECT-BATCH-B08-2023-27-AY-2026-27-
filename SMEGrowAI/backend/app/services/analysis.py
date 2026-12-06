@@ -183,11 +183,11 @@ def risk_flags(df, f, tp):
 
 def basic_insights(df, tp):
     risks = []
-    if len(df) >= 2 and df["revenue"].iloc[-2] > 0:
-        change = df["revenue"].iloc[-1] / df["revenue"].iloc[-2] - 1
+    if len(df) >= 2 and df["adj"].iloc[-2] > 0:
+        change = df["adj"].iloc[-1] / df["adj"].iloc[-2] - 1      # seasonally adjusted
         if change < -0.10:
             risks.append({"code": "revenue_drop", "severity": "medium",
-                          "message": f"Revenue changed {pct(change)} vs last month."})
+                          "message": f"Revenue changed {pct(change)} vs last month after adjusting for seasonality."})
     if (df["profit"] < 0).any():
         risks.append({"code": "loss_month", "severity": "high", "message": "You have a loss-making month."})
     total_rev = df["revenue"].sum()
@@ -221,6 +221,7 @@ def analyze(records, targets=None):
     result.update(
         mode="personalised",
         growth={"label": str(MODEL.classes_[idx]),
+                "confidence": "low" if np.sort(proba)[-1] - np.sort(proba)[-2] < 0.10 else "moderate",
                 "probabilities": {str(c): round(float(p), 3) for c, p in zip(MODEL.classes_, proba)},
                 "reasons": explain(X, idx)},
         forecast=fc, forecast_method=method,
