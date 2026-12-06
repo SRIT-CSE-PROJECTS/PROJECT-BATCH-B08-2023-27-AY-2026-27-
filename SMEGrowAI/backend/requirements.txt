@@ -1,0 +1,15 @@
+flask
+flask-cors
+flask-sqlalchemy
+flask-migrate
+flask-jwt-extended
+pymysql
+cryptography
+python-dotenv
+pandas
+numpy
+scikit-learn
+xgboost
+statsmodels
+shap
+joblib
