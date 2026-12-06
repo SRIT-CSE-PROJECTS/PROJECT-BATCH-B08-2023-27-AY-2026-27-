@@ -21,7 +21,9 @@ def create_app(config_overrides=None):
     from .routes.auth import bp as auth_bp
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
     from .routes.records import bp as records_bp
-    app.register_blueprint(records_bp, url_prefix="/api")    
+    app.register_blueprint(records_bp, url_prefix="/api")   
+    from .routes.reports import bp as reports_bp
+    app.register_blueprint(reports_bp, url_prefix="/api") 
 
     @app.get("/api/health")
     def health():

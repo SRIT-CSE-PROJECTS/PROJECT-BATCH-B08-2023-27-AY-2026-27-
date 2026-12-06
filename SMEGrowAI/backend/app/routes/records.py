@@ -152,23 +152,25 @@ def delete_record(record_id):
 
 
 # ---------- analysis ----------
+def month_number(d):
+    return d.year * 12 + d.month
+
+
 def latest_run(records):
     """The most recent unbroken stretch of consecutive months."""
     run = []
     for r in reversed(records):
-        if run and r.month.year * 12 + r.month.month != run[-1].month.year * 12 + run[-1].month.month - 1:
+        if run and month_number(r.month) != month_number(run[-1].month) - 1:
             break
         run.append(r)
     return list(reversed(run))
 
 
-@bp.get("/analysis")
-@jwt_required()
-def analysis():
-    b = current_business()
+def compute_analysis(b):
+    """Run the analysis engine on a business's latest unbroken run of months (None if there are no records)."""
     run = latest_run(b.records)
     if not run:
-        return jsonify(mode="empty", message="Add your first monthly record to see your analysis.")
+        return None
     payload = [{"month": r.month.strftime("%Y-%m"), "revenue": float(r.revenue),
                 "expenses": float(r.expenses), "customers": r.customers} for r in run]
     targets = {"monthly_revenue": float(b.target_revenue)} if b.target_revenue else None
@@ -183,4 +185,13 @@ def analysis():
     if len(run) < len(b.records):
         result["gap_notice"] = (f"Analysis uses the latest unbroken run of {len(run)} months "
                                 f"(from {run[0].month:%Y-%m}); earlier records are separated by a missing month.")
+    return result
+
+
+@bp.get("/analysis")
+@jwt_required()
+def analysis():
+    result = compute_analysis(current_business())
+    if result is None:
+        return jsonify(mode="empty", message="Add your first monthly record to see your analysis.")
     return jsonify(result)

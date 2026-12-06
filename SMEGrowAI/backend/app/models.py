@@ -1,4 +1,5 @@
 from .extensions import db
+from datetime import datetime, timezone
 
 
 class User(db.Model):
@@ -39,3 +40,17 @@ class MonthlyRecord(db.Model):
     updated_at = db.Column(db.DateTime, server_default=db.func.now(), onupdate=db.func.now())
     business = db.relationship("Business", back_populates="records")
     __table_args__ = (db.UniqueConstraint("business_id", "month", name="uq_business_month"),)
+
+
+def utcnow():
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+class Report(db.Model):
+    __tablename__ = "reports"
+    id = db.Column(db.Integer, primary_key=True)
+    business_id = db.Column(db.Integer, db.ForeignKey("businesses.id"), nullable=False, index=True)
+    as_of_month = db.Column(db.Date)                    # latest month the report covers
+    source = db.Column(db.String(20), nullable=False)   # "gemini" or "template"
+    content = db.Column(db.Text, nullable=False)
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False, index=True)
