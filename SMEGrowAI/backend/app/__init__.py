@@ -1,20 +1,28 @@
+from datetime import timedelta
 from flask import Flask, jsonify
 from flask_cors import CORS
-from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import text
 from .config import Config
+from .extensions import db, migrate, jwt
 
-db = SQLAlchemy()
 
 def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
+    app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=12)
     CORS(app, origins=[app.config["FRONTEND_URL"]])
+
     db.init_app(app)
+    migrate.init_app(app, db)
+    jwt.init_app(app)
+
+    from . import models  # noqa: F401  (so migrations can see the tables)
+    from .routes.auth import bp as auth_bp
+    app.register_blueprint(auth_bp, url_prefix="/api/auth")
 
     @app.get("/api/health")
     def health():
-        db.session.execute(text("SELECT 1"))  # proves the DB connection works
+        db.session.execute(text("SELECT 1"))
         return jsonify(status="ok", database="connected")
 
     return app
