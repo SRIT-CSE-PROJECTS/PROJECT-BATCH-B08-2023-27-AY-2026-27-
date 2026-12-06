@@ -204,12 +204,12 @@ def basic_insights(df, tp):
 
 
 # ---------- 6. the one function the backend calls ----------
-def analyze(records, targets=None):
+def analyze(records, targets=None, force_basic=False):
     df = prepare(records)
     n = len(df)
     tp = target_progress(df, targets)
     result = {"months_of_history": n, "min_history": MIN_HISTORY, "kpis": kpis(df), "target": tp}
-    if n < MIN_HISTORY:
+    if n < MIN_HISTORY or force_basic: 
         risks, tips = basic_insights(df, tp)
         result.update(mode="basic", risks=risks, recommendations=tips, growth=None, forecast=None)
         return result
