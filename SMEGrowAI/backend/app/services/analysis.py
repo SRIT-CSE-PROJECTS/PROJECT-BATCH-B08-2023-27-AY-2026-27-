@@ -95,7 +95,17 @@ def latest_features(df):
 # ---------- 3. explanation (SHAP) ----------
 _explainer = None
 
-
+REASON_TEXT = {
+    "adj_growth_past":   lambda v: f"Revenue changed {pct(v)} over the last quarter versus the quarter before (seasonally adjusted)",
+    "adj_last_vs_mean6": lambda v: f"The latest month is {pct(v)} against your 6-month average",
+    "adj_vol6":          lambda v: f"Monthly revenue has swung by about {v:.0%} around its average over 6 months",
+    "dev_base":          lambda v: f"Recent revenue is {pct(v)} against your usual level",
+    "cust_growth_past":  lambda v: f"Customer count changed {pct(v)} versus the previous quarter",
+    "rev_per_cust_chg":  lambda v: f"Spend per customer changed {pct(v)} versus the previous quarter",
+    "margin":            lambda v: f"Profit margin over the last 3 months is {v:.1%}",
+    "margin_chg":        lambda v: f"Profit margin moved {pp(v)} versus the previous quarter",
+    "margin_dev":        lambda v: f"Profit margin is {pp(v)} against your usual margin",
+}
 def explain(X, class_idx, top=3):
     global _explainer
     import shap                      # imported lazily because it is heavy
@@ -106,6 +116,7 @@ def explain(X, class_idx, top=3):
     contrib = sv[0, :, class_idx]
     order = np.argsort(-np.abs(contrib))[:top]
     return [{"feature": FEATURES[i], "label": FEATURE_LABELS[FEATURES[i]],
+             "text": REASON_TEXT[FEATURES[i]](float(X.iloc[0, i])),
              "value": round(float(X.iloc[0, i]), 4),
              "supports_prediction": bool(contrib[i] > 0),
              "impact": round(float(contrib[i]), 4)} for i in order]
@@ -165,6 +176,8 @@ def risk_flags(df, f, tp):
          f"Customer count changed {pct(f['cust_growth_past'])} vs the previous quarter."),
         ("unstable_revenue", f["adj_vol6"], 0.12, 0.20, False,
          "Revenue has been unusually unstable over the last 6 months."),
+        ("latest_month_drop", f["adj_last_vs_mean6"], -0.10, -0.20, True,
+         f"The latest month is {pct(f['adj_last_vs_mean6'])} against your 6-month average (seasonally adjusted)."),
     ]
     risks = []
     for code, v, med, high, below, msg in rules:
